@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Anyone can read public stats in this DEMO.
+    match /stats/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Demo users documents are readable/writable only by admins.
+    match /users/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // Events read/write only by admins (in demo logger, writes are client-side).
+    // If você quiser maior segurança, mova o logging para Cloud Functions.
+    match /events/{id} {
+      allow read: if isAdmin();
+      allow write: if true; // DEMO ONLY
+    }
+
+    match /config/{docId} {
+  allow read: if true;
+  allow write: if isAdmin();
+}
+
+match /admins/{uid} {
+
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+  }
+}
